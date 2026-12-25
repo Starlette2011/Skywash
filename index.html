@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skywash: find a cleaner hour to go outside</title>
+<meta name="description" content="The next 48 hours of air quality, painted as a watercolor sky, with a planner and a small on-device helper.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#plan">Skip to planner</a>
+<header>
+  <a class="brand" href="#top">Skywash</a>
+  <nav aria-label="Sections">
+    <a href="#plan">Plan</a><a href="#compare">Compare</a><a href="#diary">Diary</a><a href="#about">How it works</a>
+  </nav>
+  <button id="theme" type="button">Dark mode</button>
+</header>
+
+<main id="top">
+<section class="hero" aria-labelledby="h1">
+  <canvas id="sky" role="img" aria-label="Watercolor painting of the air quality"></canvas>
+  <div class="hero-text">
+    <h1 id="h1">Find a cleaner hour to go outside</h1>
+    <p>Drag through the next two days and watch the sky change. Blue washes mean cleaner air; ochre, rose and violet mean dirtier.</p>
+    <form id="search" role="search">
+      <label for="city">City</label>
+      <input id="city" autocomplete="off" placeholder="Try Toronto or Delhi" required>
+      <button>Show my sky</button>
+      <button type="button" id="locate" class="quiet">Use my location</button>
+    </form>
+    <p id="status" role="status"></p>
+  </div>
+  <div class="readout">
+    <p class="when" id="when"></p>
+    <p class="aqi"><span id="aqi">–</span> <small>US AQI</small></p>
+    <p id="bandname" class="bandname"></p>
+    <p id="advice"></p>
+  </div>
+  <div class="scrub">
+    <canvas id="strip" aria-hidden="true"></canvas>
+    <label for="time" class="sr">Hour of the forecast</label>
+    <input type="range" id="time" min="0" max="47" value="0">
+    <div class="row">
+      <button type="button" id="play">Play two days</button>
+      <button type="button" id="postcard" class="quiet">Save this sky as a postcard</button>
+    </div>
+  </div>
+</section>
+
+<section id="plan" aria-labelledby="h-plan">
+  <h2 id="h-plan">Plan your time outside</h2>
+  <div class="columns">
+    <div>
+      <fieldset>
+        <legend>Who is going out?</legend>
+        <label><input type="radio" name="profile" value="general" checked> Most people</label>
+        <label><input type="radio" name="profile" value="sensitive"> Child, older adult or pregnant</label>
+        <label><input type="radio" name="profile" value="asthma"> Asthma or lung condition</label>
+      </fieldset>
+      <label>How long? <select id="duration"><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option></select></label>
+      <label>No earlier than <select id="earliest"></select></label>
+      <label>Done by <select id="latest"></select></label>
+    </div>
+    <div>
+      <p id="window" class="big" aria-live="polite"></p>
+      <button type="button" id="ics">Add to my calendar</button>
+      <h3>What's in the air at the selected hour</h3>
+      <ul id="parts"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="compare" aria-labelledby="h-compare">
+  <h2 id="h-compare">Compare with another city</h2>
+  <form id="other"><label for="city2">Second city</label><input id="city2" autocomplete="off" required><button>Compare</button></form>
+  <p id="compare-out" role="status">Useful before a trip, or to check on family somewhere else.</p>
+</section>
+
+<section id="diary" aria-labelledby="h-diary">
+  <h2 id="h-diary">Breathing diary</h2>
+  <p>Note how you felt today. It stays in this browser and is never uploaded.</p>
+  <form id="log">
+    <label>Symptoms, 0 (none) to 5 (bad) <select id="score"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    <button>Log today</button>
+  </form>
+  <p id="insight" aria-live="polite"></p>
+  <ul id="entries"></ul>
+  <div class="row"><button type="button" id="export" class="quiet">Export as CSV</button><button type="button" id="clear" class="quiet">Delete my diary</button></div>
+</section>
+
+<section id="about" aria-labelledby="h-about">
+  <h2 id="h-about">How it works</h2>
+  <p>Forecasts come from <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a>, using data from the Copernicus Atmosphere Monitoring Service (CAMS ENSEMBLE). They are model estimates for an area, not a sensor on your street.</p>
+  <p>Puff is a small text classifier that runs in your browser. It chooses a topic and fills the answer with numbers from the forecast. It is not a doctor. Follow your own action plan, and in an emergency call your local emergency number.</p>
+</section>
+</main>
+
+<button type="button" id="puff-open" aria-expanded="false" aria-controls="puff" aria-label="Chat with Puff"><span id="puff-face"></span></button>
+<aside id="puff" hidden aria-label="Puff chat">
+  <div class="row between"><strong>Puff</strong>
+    <label><input type="checkbox" id="speak"> Read aloud</label>
+    <button type="button" id="puff-close" class="quiet">Close</button></div>
+  <div id="chat" aria-live="polite"></div>
+  <div class="chips"><button type="button">How's the air?</button><button type="button">When should I go out?</button><button type="button">Why is it like this?</button></div>
+  <form id="ask"><label for="q" class="sr">Ask Puff</label><input id="q" autocomplete="off" placeholder="Ask about the air" maxlength="200" required><button>Send</button></form>
+</aside>
+
+<script src="logic.js"></script>
+<script src="puff.js"></script>
+<script src="paint.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

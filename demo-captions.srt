@@ -1,0 +1,55 @@
+1
+00:00:00,000 --> 00:00:08,000
+For someone with asthma, when you go outside can matter.
+
+2
+00:00:08,001 --> 00:00:17,001
+Skywash paints the next two days of air quality as a watercolor sky.
+
+3
+00:00:17,004 --> 00:00:26,004
+This recording uses sample data, labelled on screen. City search loads live forecasts.
+
+4
+00:00:26,006 --> 00:00:39,006
+Drag through time. As smoke arrives, the sky turns from blue to ochre and rose.
+
+5
+00:00:39,009 --> 00:00:46,009
+The number, the category and the advice all update together.
+
+6
+00:00:46,010 --> 00:00:56,010
+Choose who is going out. Asthma sets a stricter comfort limit.
+
+7
+00:00:56,011 --> 00:01:07,011
+The planner finds the cleanest window inside your own hours.
+
+8
+00:01:07,015 --> 00:01:15,015
+Add that window to your calendar, and see which pollutant leads.
+
+9
+00:01:15,018 --> 00:01:25,018
+Meet Puff. It runs on your device and answers from the forecast on screen.
+
+10
+00:01:25,021 --> 00:01:33,021
+Ask why the air looks the way it does.
+
+11
+00:01:33,022 --> 00:01:42,022
+If you describe trouble breathing, Puff tells you to get emergency help.
+
+12
+00:01:42,022 --> 00:01:50,022
+A private breathing diary stays in your browser and exports as CSV.
+
+13
+00:01:50,025 --> 00:01:57,025
+Dark mode, keyboard support and reduced motion are built in.
+
+14
+00:01:57,026 --> 00:02:03,026
+Skywash: find a cleaner hour to go outside.
