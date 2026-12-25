@@ -19,7 +19,7 @@
   function advice(aqi, profile) {
     const limit = LIMITS[profile] || LIMITS.general;
     if (aqi > 200) return { level: "stay", text: "Stay indoors with windows closed if you can." };
-    if (aqi > 150) return { level: "stay", text: "Move exercise indoors today." };
+    if (aqi > 150) return { level: "stay", text: "Move exercise indoors." };
     if (aqi > limit) return { level: "ease", text: "Keep it short and easy, and stop if you notice symptoms." };
     if (aqi > 50) return { level: "go", text: "Fine for most plans. Notice how you feel." };
     return { level: "go", text: "A good time to be outside." };
@@ -29,14 +29,14 @@
 
   /* Lowest-average run of `duration` consecutive hours, starting at or after
      `from`, with every hour inside the daily range [earliest, latest). */
-  function bestWindow(hours, { duration = 1, from = 0, horizon = 24, earliest = 7, latest = 21 } = {}) {
+  function bestWindow(hours, { duration = 1, from = 0, horizon = 24, earliest = 7, latest = 21, ok = null } = {}) {
     let best = null;
     const end = Math.min(hours.length, from + horizon);
     for (let i = from; i + duration <= end; i++) {
       const slice = hours.slice(i, i + duration);
       const fits = slice.every(h => {
         const t = hourOf(h.time);
-        return h.aqi != null && t >= earliest && t < latest;
+        return h.aqi != null && t >= earliest && t < latest && (!ok || ok(h));
       });
       if (!fits) continue;
       const mean = slice.reduce((s, h) => s + h.aqi, 0) / duration;
@@ -79,16 +79,17 @@
   /* Made-up but plausible data so the app can be tried offline. Always labelled. */
   function sampleForecast(startDate) {
     const out = [];
-    for (let i = 0; i < 72; i++) {
+    for (let i = 0; i < 120; i++) {
       const hh = i % 24;
       const rush = 38 * Math.exp(-((hh - 8) ** 2) / 5) + 46 * Math.exp(-((hh - 18) ** 2) / 8);
       const smoke = 95 * Math.exp(-((i - 34) ** 2) / 40);
-      const pm = Math.round(28 + rush + smoke);
+      const pm = Math.round(28 + rush + smoke + 50 * Math.exp(-((i - 82) ** 2) / 60));
       const o3 = Math.round(18 + 45 * Math.exp(-((hh - 15) ** 2) / 14));
       const d = new Date(Date.parse(startDate + "T00:00:00Z") + i * 3600000);
       out.push({
         time: d.toISOString().slice(0, 16),
         aqi: Math.max(pm, o3),
+        wx: { feels: Math.round(4 + 9 * Math.exp(-((hh - 14) ** 2) / 30)), uv: +(5 * Math.exp(-((hh - 13) ** 2) / 8)).toFixed(1), rain: i >= 55 && i < 62 ? 80 : 10 },
         parts: {
           pm2_5: { aqi: pm, amount: +(pm * 0.28).toFixed(1) },
           pm10: { aqi: Math.round(pm * 0.55), amount: +(pm * 0.4).toFixed(1) },
@@ -128,7 +129,110 @@
       "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
   }
 
-  const api = { BANDS, band, LIMITS, advice, bestWindow, POLLUTANTS, mainPollutant, parseForecast, sampleForecast, diaryInsight, toICS, hourOf };
+  /* ---------- weather ---------- */
+  function mergeWeather(hours, json) {
+    const w = json && json.hourly;
+    if (!w || !Array.isArray(w.time)) return hours;
+    const at = new Map(w.time.map((t, i) => [t, i]));
+    return hours.map(h => {
+      const i = at.get(h.time);
+      if (i === undefined) return h;
+      return { ...h, wx: { feels: w.apparent_temperature?.[i] ?? null, uv: w.uv_index?.[i] ?? null, rain: w.precipitation_probability?.[i] ?? null } };
+    });
+  }
+  // Comfort filters. An hour with no weather data is never ruled out.
+  function comfortable({ temp, sun, rain } = {}) {
+    return h => {
+      const w = h.wx || {};
+      if (temp && w.feels != null && (w.feels >= 32 || w.feels <= -15)) return false;
+      if (sun && w.uv != null && w.uv >= 6) return false;
+      if (rain && w.rain != null && w.rain >= 50) return false;
+      return true;
+    };
+  }
+
+  /* ---------- days ---------- */
+  const addDays = (date, n) => new Date(Date.parse(date + "T00:00Z") + n * 86400000).toISOString().slice(0, 10);
+
+  // Daytime (7 am to 9 pm) summary for each day still ahead.
+  function daySummaries(hours, from = 0) {
+    const days = new Map();
+    hours.forEach((h, i) => {
+      const t = hourOf(h.time);
+      if (i < from || t < 7 || t >= 21) return;
+      const key = h.time.slice(0, 10);
+      if (!days.has(key)) days.set(key, []);
+      days.get(key).push({ ...h, index: i });
+    });
+    return [...days].slice(0, 5).map(([date, list]) => {
+      const best = list.reduce((a, b) => b.aqi < a.aqi ? b : a);
+      return { date, mean: Math.round(list.reduce((s, h) => s + h.aqi, 0) / list.length), peak: Math.max(...list.map(h => h.aqi)), best: best.index, bestAqi: best.aqi };
+    });
+  }
+
+  /* ---------- routine ---------- */
+  // Rates an activity at its usual hour and looks up to `reach` hours either side.
+  function checkRoutine(hours, item, date, from = 0, reach = 3) {
+    const meanAt = i => {
+      const s = hours.slice(i, i + item.length);
+      if (i < from || s.length < item.length || hourOf(s[0].time) < 6 || s.some(h => !h.time.startsWith(date))) return null;
+      return Math.round(s.reduce((a, h) => a + h.aqi, 0) / s.length);
+    };
+    const start = hours.findIndex(h => h.time.startsWith(date) && hourOf(h.time) === item.hour);
+    const usual = start < 0 ? null : meanAt(start);
+    if (usual == null) return null;
+    let swap = null;
+    for (let d = -reach; d <= reach; d++) {
+      const m = meanAt(start + d);
+      // Only suggest a move that is clearly better, not forecast noise.
+      const t = hours[start + d] ? hourOf(hours[start + d].time) : -1;
+      // Suggestions stay inside waking hours: start 7 am or later, finish by 9 pm.
+      if (t < 7 || t + item.length > 21) continue;
+      if (m != null && usual - m >= 15 && (!swap || m < swap.mean)) swap = { index: start + d, mean: m, lower: Math.round((usual - m) / usual * 100) };
+    }
+    return { index: start, usual, swap };
+  }
+
+  /* ---------- WHO 2021 short-term guideline levels, in µg/m³ ---------- */
+  const WHO = [
+    { key: "pm2_5", limit: 15, hours: 24 }, { key: "pm10", limit: 45, hours: 24 },
+    { key: "nitrogen_dioxide", limit: 25, hours: 24 }, { key: "ozone", limit: 100, hours: 8 }
+  ];
+  function whoCheck(hours, from = 0) {
+    const next = hours.slice(from, from + 24);
+    return WHO.map(g => {
+      const v = next.map(h => h.parts?.[g.key]?.amount).filter(x => x != null);
+      if (v.length < 24) return null;
+      let worst = 0;
+      for (let i = 0; i + g.hours <= v.length; i++) worst = Math.max(worst, v.slice(i, i + g.hours).reduce((a, b) => a + b, 0) / g.hours);
+      return { ...g, value: +worst.toFixed(1), ratio: +(worst / g.limit).toFixed(2) };
+    }).filter(Boolean);
+  }
+
+  /* ---------- indoor air ---------- */
+  // Rule of thumb for smoke: CADR (cubic feet per minute) of at least 2/3 of floor area (sq ft).
+  function purifier(length, width, unit, cadr) {
+    const sqft = length * width * (unit === "m" ? 10.7639 : 1);
+    if (!(sqft > 0) || !(cadr > 0)) return null;
+    const need = Math.ceil(sqft * 2 / 3 - 1e-9);
+    return { need, enough: cadr >= need, count: Math.ceil(need / cadr) };
+  }
+
+  /* ---------- what to do today ---------- */
+  function actions(aqi, pollutant) {
+    const you = aqi <= 50 ? ["Open windows and air out your home.", "Good day to walk or bike a short trip."]
+      : aqi <= 100 ? ["Keep any reliever medicine with you if you have asthma.", "Choose quieter streets over busy roads."]
+      : ["Keep windows closed while levels are high.", "Move hard exercise indoors.", "Check on a neighbour or relative with lung or heart trouble."];
+    const air = {
+      ozone: ["Refuel after dusk.", "Skip gas-powered yard tools today."],
+      pm2_5: ["Don't burn wood or yard waste.", "Avoid idling your engine."],
+      pm10: ["Sweep damp so dust stays down.", "Drive slowly on unpaved roads."],
+      nitrogen_dioxide: ["Share a ride or take transit.", "Avoid idling, especially near schools."]
+    }[pollutant] || ["Walk, bike or take transit when you can."];
+    return { you, air };
+  }
+
+  const api = { mergeWeather, comfortable, addDays, daySummaries, checkRoutine, WHO, whoCheck, purifier, actions, BANDS, band, LIMITS, advice, bestWindow, POLLUTANTS, mainPollutant, parseForecast, sampleForecast, diaryInsight, toICS, hourOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Sky = api;
 })(this);

@@ -32,8 +32,12 @@
   }
   async function forecast(lat, lon) {
     const vars = ["us_aqi", ...Object.entries(Sky.POLLUTANTS).flatMap(([k, p]) => [k, p.index])].join(",");
-    const j = await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=${vars}&forecast_days=3&timezone=auto`);
-    const hours = Sky.parseForecast(j);
+    const j = await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=${vars}&forecast_days=5&timezone=auto`);
+    let hours = Sky.parseForecast(j);
+    // Weather is a bonus: if it fails, air quality still works.
+    try {
+      hours = Sky.mergeWeather(hours, await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature,uv_index,precipitation_probability&forecast_days=5&timezone=auto`));
+    } catch { /* no weather */ }
     return { hours, offset: j.utc_offset_seconds || 0 };
   }
   // Index of the current hour in the city's own clock.
@@ -47,9 +51,10 @@
     state.sel = state.now;
     const slider = $("time");
     slider.min = state.now;
-    slider.max = Math.min(state.hours.length - 1, state.now + 47);
+    slider.max = Math.min(state.hours.length - 1, state.now + 119);
     slider.value = state.now;
     render();
+    document.dispatchEvent(new CustomEvent("sky:data"));
   }
   async function load(where) {
     $("status").textContent = "Fetching the forecast…";
@@ -67,7 +72,7 @@
     }
   }
   function loadSample() {
-    const today = new Date().toISOString().slice(0, 10);
+    const d = new Date(), today = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     use({ hours: Sky.sampleForecast(today), place: "Sample City", isSample: true, now: 7 });
     $("status").textContent = "Showing sample data, not real readings. Search a city for a live forecast.";
   }
@@ -94,6 +99,8 @@
     $("time").setAttribute("aria-valuetext", `${day(h.time)} ${clock(h.time)}, ${h.aqi}, ${b.name}`);
     drawStrip();
     drawParts(h);
+    const w = h.wx;
+    $("wx").textContent = w && w.feels != null ? `Feels like ${Math.round(w.feels)} °C. UV ${w.uv ?? "–"}. Rain ${w.rain ?? "–"}%.` : "";
     drawWindow();
     $("puff-face").innerHTML = Puff.cloudSVG(h.aqi <= 50 ? "happy" : h.aqi <= 100 ? "calm" : h.aqi <= 150 ? "worried" : "alert");
   }
@@ -120,7 +127,8 @@
     }));
   }
   function drawWindow() {
-    const opts = { from: state.now, duration: +$("duration").value, earliest: +$("earliest").value, latest: +$("latest").value };
+    const opts = { from: state.now, duration: +$("duration").value, earliest: +$("earliest").value, latest: +$("latest").value,
+      ok: Sky.comfortable({ temp: $("c-temp").checked, sun: $("c-sun").checked, rain: $("c-rain").checked }) };
     const w = state.win = Sky.bestWindow(state.hours, opts);
     $("ics").disabled = !w;
     if (!w) { $("window").textContent = "No window fits those hours. Widen the range or shorten the outing."; return; }
@@ -137,15 +145,15 @@
     if (h > 0) $("latest").add(new Option(label, h));
   }
   $("earliest").value = 7; $("latest").value = 21;
-  ["duration", "earliest", "latest"].forEach(id => $(id).onchange = drawWindow);
+  ["duration", "earliest", "latest", "c-temp", "c-sun", "c-rain"].forEach(id => $(id).onchange = drawWindow);
   document.querySelectorAll("[name=profile]").forEach(r => {
     r.checked = r.value === state.profile;
-    r.onchange = () => { state.profile = r.value; store.set("profile", r.value); render(); };
+    r.onchange = () => { state.profile = r.value; store.set("profile", r.value); render(); document.dispatchEvent(new CustomEvent("sky:data")); };
   });
   $("time").oninput = e => { state.sel = +e.target.value; render(); };
 
   let timer = null;
-  function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play two days"; }
+  function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play five days"; }
   $("play").onclick = () => {
     if (timer) return stop();
     if (state.sel >= +$("time").max) state.sel = state.now;
@@ -230,7 +238,7 @@
   function ask(text) {
     bubble(text, true);
     // Puff talks about the current hour, not the slider position.
-    const r = Puff.reply(text, state);
+    const r = Puff.reply(text, { ...state, planNote: store.get("plan", "") });
     bubble(r.text);
     if ($("speak").checked && window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(r.text)); }
   }
@@ -245,6 +253,11 @@
   $("puff").onkeydown = e => { if (e.key === "Escape") toggle(false); };
   $("ask").onsubmit = e => { e.preventDefault(); const q = $("q").value.trim(); if (q) ask(q); $("q").value = ""; };
   document.querySelectorAll(".chips button").forEach(b => b.onclick = () => ask(b.textContent));
+
+  window.App = {
+    state, store, download, clock, day, load, geocode,
+    goTo(i) { stop(); state.sel = i; $("time").value = i; render(); }
+  };
 
   /* ---------- start ---------- */
   let resizeTimer;

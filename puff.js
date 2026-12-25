@@ -14,6 +14,10 @@
     mask: ["do i need a mask", "should i wear an n95", "does a mask help"],
     indoors: ["how do i keep indoor air clean", "should i open the window", "do air purifiers help", "what can i do inside"],
     scale: ["what does aqi mean", "explain the colors", "what is the scale", "what do the numbers mean"],
+    week: ["what about this week", "which day is best", "five day outlook", "this weekend", "best day for a picnic"],
+    weather: ["is it too hot", "how cold is it", "what about the sun", "uv index", "will it rain", "do i need sunscreen"],
+    purifier: ["what size air purifier do i need", "is my purifier big enough", "cadr", "hepa filter for my room"],
+    guideline: ["who guideline", "how does this compare to health guidelines", "is this above the safe limit"],
     hello: ["hello", "hi puff", "hey there", "who are you", "what can you do"],
     thanks: ["thanks", "thank you", "that helps", "cool"]
   };
@@ -47,7 +51,7 @@
   /* ctx = { hours, now, profile, place, isSample } */
   function reply(text, ctx) {
     if (EMERGENCY.test(text)) {
-      return { intent: "emergency", mood: "alert", text: "Trouble breathing can be an emergency. Call 911 or your local emergency number now, or ask someone near you to. Use your reliever inhaler as your action plan says. Don't wait for the air to improve." };
+      return { intent: "emergency", mood: "alert", text: "Trouble breathing can be an emergency. Call 911 or your local emergency number now, or ask someone near you to. Use your reliever inhaler as your action plan says. Don't wait for the air to improve." + (ctx.planNote ? ` Your saved note: ${ctx.planNote}` : "") };
     }
     const intent = classify(text);
     const { hours, now, profile } = ctx;
@@ -77,6 +81,23 @@
       if (!day.length) return say("I don't have tomorrow's forecast yet.");
       const v = day.map(x => x.aqi), lo = Math.min(...v), hi = Math.max(...v);
       return say(`Tomorrow between 7 am and 9 pm the AQI runs from ${lo} to ${hi}. The worst of it is ${Sky.band(hi).name.toLowerCase()}.${tag}`, hi > 100 ? "worried" : "calm");
+    }
+    if (intent === "week") {
+      const days = Sky.daySummaries(hours, now);
+      if (!days.length) return say("I don't have daytime hours ahead in this forecast.");
+      const top = days.reduce((a, b) => b.mean < a.mean ? b : a);
+      const name = new Date(top.date + "T12:00Z").toLocaleDateString("en", { weekday: "long", timeZone: "UTC" });
+      return say(`${name} looks cleanest, with a daytime average AQI of ${top.mean}. Later days are less certain.${tag}`);
+    }
+    if (intent === "weather") {
+      const w = h.wx;
+      if (!w || w.feels == null) return say("I don't have weather for this place right now, only air quality.");
+      return say(`It feels like ${Math.round(w.feels)} °C, UV index ${w.uv ?? "unknown"}, chance of rain ${w.rain ?? "unknown"}%.${w.uv >= 3 ? " Sun protection is a good idea." : ""}${tag}`);
+    }
+    if (intent === "purifier") return say("For smoke, look for a clean air delivery rate (CADR) of at least two thirds of the room's floor area in square feet. Try the room check in the Indoors section.");
+    if (intent === "guideline") {
+      const over = Sky.whoCheck(hours, now).filter(g => g.ratio > 1);
+      return say((over.length ? `Over the next 24 hours, ${over.map(g => `${Sky.POLLUTANTS[g.key].name} reaches ${g.ratio} times`).join(" and ")} the WHO short-term guideline.` : "No pollutant I can check is above its WHO short-term guideline in the next 24 hours.") + tag);
     }
     if (intent === "mask") return say("A well-fitted N95 or similar respirator filters particles such as smoke. It does not filter ozone or other gases. Ask a clinician if you have a heart or lung condition.");
     if (intent === "indoors") return say("When outdoor air is poor, close windows, run a HEPA purifier if you have one, and avoid smoke, candles and frying. Never run a gas generator or grill indoors.");

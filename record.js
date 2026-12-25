@@ -12,7 +12,7 @@ const fs = require("fs"), { execFileSync } = require("child_process");
   await p.evaluate(async () => {
     await document.fonts.ready;
     const c = document.createElement("div"); c.id = "cap";
-    c.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);width:max-content;max-width:820px;text-align:center;background:#101729;color:#fff;font:700 23px/1.35 Nunito,sans-serif;padding:8px 18px;border-radius:10px;z-index:99";
+    c.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);width:max-content;max-width:820px;text-align:center;background:#101729;color:#fff;font:700 23px/1.35 Nunito,sans-serif;padding:8px 18px;border-radius:10px;z-index:99;pointer-events:none";
     const m = document.createElement("div");
     m.style.cssText = "position:fixed;width:20px;height:20px;border-radius:50%;background:rgba(200,97,122,.8);border:2px solid #fff;pointer-events:none;z-index:100;left:-40px";
     document.body.append(c, m);
@@ -31,28 +31,31 @@ const fs = require("fs"), { execFileSync } = require("child_process");
     if (action) await action();
     await wait(Math.max(0, seconds * 1000 - (Date.now() - from)));
   }
-  await scene(8, "For someone with asthma, when you go outside can matter.");
-  await scene(9, "Skywash paints the next two days of air quality as a watercolor sky.");
-  await scene(9, "This recording uses sample data, labelled on screen. City search loads live forecasts.", () => point("#city"));
-  await scene(13, "Drag through time. As smoke arrives, the sky turns from blue to ochre and rose.", async () => {
-    await point("#time"); for (let i = 0; i <= 27; i++) { await slide(i); await wait(330); } });
-  await scene(7, "The number, the category and the advice all update together.", () => point("#aqi"));
-  await scene(10, "Choose who is going out. Asthma sets a stricter comfort limit.", async () => {
-    await go("#plan"); await wait(1500); await click("[value=asthma]"); });
-  await scene(11, "The planner finds the cleanest window inside your own hours.", async () => {
-    await point("#duration"); await p.selectOption("#duration", "2"); await wait(2500); await point("#window"); });
-  await scene(8, "Add that window to your calendar, and see which pollutant leads.", async () => {
-    await click("#ics"); await wait(2000); await point("#parts"); });
-  await scene(10, "Meet Puff. It runs on your device and answers from the forecast on screen.", async () => {
-    await click("#puff-open"); await wait(1200); await click("text=When should I go out?"); });
-  await scene(8, "Ask why the air looks the way it does.", () => click("text=Why is it like this?"));
-  await scene(9, "If you describe trouble breathing, Puff tells you to get emergency help.", async () => {
-    await point("#q"); await p.locator("#q").pressSequentially("I can't breathe", { delay: 90 }); await p.keyboard.press("Enter"); });
-  await scene(8, "A private breathing diary stays in your browser and exports as CSV.", async () => {
-    await click("#puff-close"); await go("#diary"); await wait(1500); await p.selectOption("#score", "2"); await click("#log button"); });
-  await scene(7, "Dark mode, keyboard support and reduced motion are built in.", async () => {
-    await go("#top"); await wait(1500); await click("#theme"); });
-  await scene(6, "Skywash: find a cleaner hour to go outside.", async () => { await click("#play"); });
+  await scene(7, "For someone with asthma, when you go outside can matter.");
+  await scene(8, "Skywash paints five days of air quality as a watercolor sky. This is sample data.");
+  await scene(11, "Drag through time. As smoke arrives, the sky turns ochre and rose.", async () => {
+    await point("#time"); for (let i = 0; i <= 27; i++) { await slide(i); await wait(270); } });
+  await scene(9, "See the days ahead, with a to-do list for you and for everyone's air.", async () => {
+    await go("#week"); await wait(2200); await point("#days .day:nth-child(2)"); await wait(1500); await go("#do-you"); });
+  await scene(6, "The next 24 hours are compared with WHO guideline levels.", () => go("#who"));
+  await scene(9, "The planner finds your cleanest window, and can avoid heat, sun or rain.", async () => {
+    await go("#plan"); await wait(1500); await click("[value=asthma]"); await click("#c-rain"); await point("#window"); });
+  await scene(11, "Add your routine. Skywash suggests clearly cleaner times nearby.", async () => {
+    await go("#routine"); await wait(1500); await click("#example"); await wait(1500); await point("#items .slot"); });
+  await scene(9, "Check whether an air purifier is big enough for your room.", async () => {
+    await go("#indoors"); await wait(1200);
+    for (const [id, v] of [["#p-l", "5"], ["#p-w", "4"], ["#p-c", "70"]]) await p.fill(id, v);
+    await click("#room button"); });
+  await scene(8, "A printable picture card helps children read the day.", () => go("#card"));
+  await scene(9, "Meet Puff. It runs on your device and answers from the forecast.", async () => {
+    await click("#puff-open"); await wait(900); await click("text=Which day is best?"); });
+  await scene(9, "Describe trouble breathing and Puff tells you to get emergency help.", async () => {
+    await point("#q"); await p.locator("#q").pressSequentially("I can't breathe", { delay: 80 }); await p.keyboard.press("Enter"); });
+  await scene(8, "A private diary stays in your browser, with room for your action plan.", async () => {
+    await click("#puff-close"); await go("#diary"); await wait(1400); await p.selectOption("#score", "2"); await click("#log button"); });
+  await scene(9, "Dark mode, larger text, high contrast and a still sky are built in.", async () => {
+    await go("#top"); await wait(1300); await click("#theme"); await wait(1500); await click("#display summary"); await wait(900); await click("#o-large"); await wait(1800); await click("#o-large"); await click("#display summary"); });
+  await scene(8, "It works offline with your last forecast. Find a cleaner hour with Skywash.", () => click("#play"));
   const total = cues.at(-1).at + cues.at(-1).seconds;
   const video = p.video(); await ctx.close(); const raw = await video.path(); await b.close();
   const stamp = s => new Date(Math.round(s * 1000)).toISOString().slice(11, 23).replace(".", ",");

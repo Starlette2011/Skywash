@@ -18,7 +18,8 @@ Open http://localhost:8765. It starts on labelled sample data; search a city for
 | logic.js | AQI bands, window finder, parsing, diary, calendar |
 | puff.js | Intent classifier, replies, cloud drawing |
 | paint.js | Watercolor canvas |
-| app.js | Page behavior |
+| app.js | Sky, planner, compare, diary, Puff window |
+| features.js | Five days, routine, WHO check, purifier, family card, display options |
 | sw.js | Offline cache |
 
 ## Publish
