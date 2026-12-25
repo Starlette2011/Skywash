@@ -3,53 +3,53 @@
 For someone with asthma, when you go outside can matter.
 
 2
-00:00:07,000 --> 00:00:15,000
-Skywash paints five days of air quality as a watercolor sky. This is sample data.
+00:00:07,001 --> 00:00:15,001
+Skywash paints five days of air quality as a watercolor landscape. This is sample data.
 
 3
-00:00:15,000 --> 00:00:26,000
-Drag through time. As smoke arrives, the sky turns ochre and rose.
+00:00:15,002 --> 00:00:26,002
+Drag through time. As smoke arrives, the sky turns and the far hills fade.
 
 4
-00:00:26,001 --> 00:00:35,001
+00:00:26,251 --> 00:00:35,251
 See the days ahead, with a to-do list for you and for everyone's air.
 
 5
-00:00:35,002 --> 00:00:41,002
+00:00:35,251 --> 00:00:41,251
 The next 24 hours are compared with WHO guideline levels.
 
 6
-00:00:41,005 --> 00:00:50,005
+00:00:41,254 --> 00:00:50,254
 The planner finds your cleanest window, and can avoid heat, sun or rain.
 
 7
-00:00:50,008 --> 00:01:01,008
+00:00:50,254 --> 00:01:01,254
 Add your routine. Skywash suggests clearly cleaner times nearby.
 
 8
-00:01:01,008 --> 00:01:10,008
+00:01:01,254 --> 00:01:10,254
 Check whether an air purifier is big enough for your room.
 
 9
-00:01:10,011 --> 00:01:18,011
+00:01:10,254 --> 00:01:18,254
 A printable picture card helps children read the day.
 
 10
-00:01:18,011 --> 00:01:27,011
+00:01:18,255 --> 00:01:27,255
 Meet Puff. It runs on your device and answers from the forecast.
 
 11
-00:01:27,015 --> 00:01:36,015
+00:01:27,254 --> 00:01:36,254
 Describe trouble breathing and Puff tells you to get emergency help.
 
 12
-00:01:36,016 --> 00:01:44,016
+00:01:36,254 --> 00:01:44,254
 A private diary stays in your browser, with room for your action plan.
 
 13
-00:01:44,017 --> 00:01:53,017
+00:01:44,254 --> 00:01:53,254
 Dark mode, larger text, high contrast and a still sky are built in.
 
 14
-00:01:53,018 --> 00:02:01,018
+00:01:53,324 --> 00:02:01,324
 It works offline with your last forecast. Find a cleaner hour with Skywash.

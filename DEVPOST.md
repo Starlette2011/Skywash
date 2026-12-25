@@ -8,7 +8,7 @@
 Air quality apps give a number. Someone with asthma, or a parent planning recess or a walk, needs to know when to go. (Replace or extend this with your own reason for caring about it.)
 
 ## What it does
-- **See it:** a five-day forecast painted as a watercolor sky you can scrub through, with heat, UV and rain
+- **See it:** a five-day forecast painted as a watercolor landscape you can scrub through, where the sky changes color and far hills fade as the air gets dirtier, with heat, UV and rain
 - **Plan it:** the cleanest window inside your own hours, with stricter limits for asthma and other sensitive groups
 - **Fit it into real life:** checks your routine (school walk, practice) and suggests clearly cleaner times between 7 am and 9 pm
 - **Act on it:** a daily to-do list for you and for everyone's air, and a comparison with WHO short-term guidelines

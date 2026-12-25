@@ -21,7 +21,7 @@ const fs = require("fs"), { execFileSync } = require("child_process");
   const cues = []; const start = (Date.now() - t0) / 1000;
   const wait = ms => p.waitForTimeout(ms);
   const point = async sel => { const box = await p.locator(sel).first().boundingBox(); await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 25 }); };
-  const click = async sel => { await point(sel); await p.locator(sel).first().click(); };
+  const click = async sel => { await point(sel); await p.locator(sel).first().click({ force: true }); };
   const go = id => p.evaluate(i => document.querySelector(i).scrollIntoView({ behavior: "smooth" }), id);
   const slide = async offset => { await p.evaluate(o => { const s = document.getElementById("time"); s.value = +s.min + o; s.dispatchEvent(new Event("input")); }, offset); };
   async function scene(seconds, text, action) {
@@ -32,8 +32,8 @@ const fs = require("fs"), { execFileSync } = require("child_process");
     await wait(Math.max(0, seconds * 1000 - (Date.now() - from)));
   }
   await scene(7, "For someone with asthma, when you go outside can matter.");
-  await scene(8, "Skywash paints five days of air quality as a watercolor sky. This is sample data.");
-  await scene(11, "Drag through time. As smoke arrives, the sky turns ochre and rose.", async () => {
+  await scene(8, "Skywash paints five days of air quality as a watercolor landscape. This is sample data.");
+  await scene(11, "Drag through time. As smoke arrives, the sky turns and the far hills fade.", async () => {
     await point("#time"); for (let i = 0; i <= 27; i++) { await slide(i); await wait(270); } });
   await scene(9, "See the days ahead, with a to-do list for you and for everyone's air.", async () => {
     await go("#week"); await wait(2200); await point("#days .day:nth-child(2)"); await wait(1500); await go("#do-you"); });

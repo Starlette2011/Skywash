@@ -93,8 +93,8 @@
     $("aqi").textContent = h.aqi;
     $("bandname").textContent = b.name;
     $("advice").textContent = a.text;
-    const key = [Math.round(h.aqi / 6), dark(), innerWidth].join();
-    if (key !== painted) { painted = key; Paint.paintSky($("sky"), h.aqi, dark(), 11); }
+    const key = [Math.round(h.aqi / 4), Sky.hourOf(h.time), dark(), $("sky").clientWidth, $("sky").clientHeight].join();
+    if (key !== painted) { painted = key; Paint.paintSky($("sky"), h.aqi, dark(), 11, Sky.hourOf(h.time), true); }
     $("sky").setAttribute("aria-label", `Watercolor sky for air quality ${h.aqi}, ${b.name}`);
     $("time").setAttribute("aria-valuetext", `${day(h.time)} ${clock(h.time)}, ${h.aqi}, ${b.name}`);
     drawStrip();
@@ -176,9 +176,10 @@
     await Promise.all([document.fonts.load("450 68px Fraunces"), document.fonts.load("500 32px Nunito")]);
     const h = state.hours[state.sel], c = document.createElement("canvas");
     c.width = 1200; c.height = 800;
-    Paint.paintSky(c, h.aqi, false, 11);
+    Paint.paintSky(c, h.aqi, false, 11, Sky.hourOf(h.time));
     const ctx = c.getContext("2d");
     ctx.setTransform(c.width / 1200, 0, 0, c.height / 800, 0, 0);
+    ctx.fillStyle = "rgba(255,253,247,.9)"; ctx.fillRect(40, 560, 1120, 185);
     ctx.fillStyle = "#1e2a44";
     ctx.font = "450 68px Fraunces, Georgia, serif"; ctx.fillText(state.place, 70, 640);
     ctx.font = "500 32px Nunito, sans-serif";

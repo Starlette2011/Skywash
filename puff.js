@@ -109,15 +109,17 @@
 
   /* The cloud itself, as SVG with a wet-paint edge. */
   function cloudSVG(mood) {
-    const tint = { happy: "#8cc4e6", calm: "#a9c7b0", worried: "#e6bd6e", alert: "#d98a9d" }[mood] || "#8cc4e6";
-    const mouth = { happy: "M50 62q10 11 20 0", calm: "M52 65h16", worried: "M51 68q9 -8 18 0", alert: "M54 66a6 6 0 1 0 12 0a6 6 0 1 0 -12 0" }[mood] || "M50 62q10 11 20 0";
-    const shape = "M28 82C8 82 6 55 26 52C22 30 50 20 61 36C72 22 101 30 95 52C116 52 116 82 92 82C80 94 40 94 28 82Z";
-    return `<svg viewBox="0 0 120 110" aria-hidden="true">
-      <filter id="wet" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence baseFrequency=".055" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter>
-      <g filter="url(#wet)"><path d="${shape}" fill="${tint}" opacity=".55"/><path d="${shape}" fill="${tint}" opacity=".55" transform="translate(5 5) scale(.92)"/><path d="${shape}" fill="none" stroke="${tint}" stroke-width="2.5"/></g>
-      <ellipse cx="36" cy="66" rx="7" ry="4" fill="#e78ca0" opacity=".6"/><ellipse cx="84" cy="66" rx="7" ry="4" fill="#e78ca0" opacity=".6"/>
-      <g class="eyes" fill="#1e2a44"><circle cx="46" cy="55" r="4"/><circle cx="74" cy="55" r="4"/></g>
-      <path d="${mouth}" fill="none" stroke="#1e2a44" stroke-width="3" stroke-linecap="round"/></svg>`;
+    const m = ["happy", "calm", "worried", "alert"].includes(mood) ? mood : "happy";
+    const [tint, deep] = { happy: ["#bfe2f6", "#6fb0dc"], calm: ["#d3e8cd", "#86b490"], worried: ["#fbe3ae", "#e2ac52"], alert: ["#f7c9d3", "#cf7590"] }[m];
+    const mouth = { happy: "M52 68q8 9 16 0", calm: "M53 70q7 4 14 0", worried: "M53 73q7 -7 14 0", alert: "M55 71a5 5.5 0 1 0 10 0a5 5.5 0 1 0 -10 0" }[m];
+    const shape = "M28 86C7 87 3 58 24 54C18 32 45 19 59 35C70 15 105 24 98 52C120 54 119 86 93 86C82 99 68 93 60 92C50 99 37 97 28 86Z";
+    return `<svg viewBox="0 0 122 112" aria-hidden="true">
+      <defs><radialGradient id="pg-${m}" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${tint}"/><stop offset="1" stop-color="${deep}"/></radialGradient>
+      <filter id="wet" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence baseFrequency=".07" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></defs>
+      <g filter="url(#wet)"><path d="${shape}" fill="${deep}" opacity=".35" transform="translate(-3 3)"/><path d="${shape}" fill="url(#pg-${m})"/><path d="${shape}" fill="none" stroke="${deep}" stroke-width="1.8" opacity=".85"/></g>
+      <ellipse cx="38" cy="70" rx="7.5" ry="4.5" fill="#ee8ba3" opacity=".65"/><ellipse cx="82" cy="70" rx="7.5" ry="4.5" fill="#ee8ba3" opacity=".65"/>
+      <g class="eyes"><ellipse cx="45" cy="60" rx="5" ry="6" fill="#26304d"/><ellipse cx="75" cy="60" rx="5" ry="6" fill="#26304d"/><g fill="#fff"><circle cx="47" cy="57.5" r="2"/><circle cx="77" cy="57.5" r="2"/><circle cx="43.6" cy="62.5" r=".9"/><circle cx="73.6" cy="62.5" r=".9"/></g></g>
+      <path d="${mouth}" fill="none" stroke="#26304d" stroke-width="2.6" stroke-linecap="round"/></svg>`;
   }
 
   const api = { classify, reply, cloudSVG };

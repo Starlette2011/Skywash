@@ -18,7 +18,7 @@
       btn.onclick = () => { App.goTo(d.best); $("top").scrollIntoView(); };
       return btn;
     }));
-    [...$("days").children].forEach((b, i) => Paint.paintSky(b.firstChild, days[i].mean, document.documentElement.dataset.theme === "dark", 21 + i));
+    [...$("days").children].forEach((b, i) => Paint.paintSky(b.firstChild, days[i].mean, document.documentElement.dataset.theme === "dark", 21 + i, 13));
   }
 
   function drawActions() {
@@ -108,7 +108,7 @@
       const worst = Math.max(...list.map(h => h.aqi)), level = Sky.advice(worst, state.profile).level;
       const box = el("div", null, "kid-box"), face = el("div");
       face.innerHTML = Puff.cloudSVG(mood(worst)); // fixed markup from puff.js
-      box.style.borderColor = Sky.band(worst).color;
+      box.style.borderTopColor = Sky.band(worst).color;
       box.append(el("strong", name), face, el("span", { go: "Yes, play", ease: "Go gently", stay: "Play inside" }[level], "big-word"), el("span", `AQI up to ${worst}`, "small"));
       grid.append(box);
     });
